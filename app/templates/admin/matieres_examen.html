@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Matières - {{ examen.type_examen }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">Matières de {{ examen.type_examen }} {{ examen.annee }}</h2>
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header">Associer une matière</div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">{{ form.matiere_id.label(class="form-label") }}{{ form.matiere_id(class="form-select") }}</div>
+                    <div class="mb-3">{{ form.coefficient.label(class="form-label") }}{{ form.coefficient(class="form-control") }}</div>
+                    <div class="mb-3">{{ form.serie_id.label(class="form-label") }}{{ form.serie_id(class="form-select") }}</div>
+                    <button type="submit" class="btn btn-primary">Associer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">Matières associées</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead><tr><th>Matière</th><th>Coef.</th><th>Série</th><th></th></tr></thead>
+                    <tbody>
+                    {% for me in matieres_examen %}
+                    <tr>
+                        <td>{{ me.matiere.nom }}</td>
+                        <td>{{ me.coefficient }}</td>
+                        <td>{% if me.serie %}{{ me.serie.nom }}{% else %}Toutes{% endif %}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.supprimer_matiere_examen', id=me.id) }}" class="d-inline">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="4" class="text-muted">Aucune matière.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<a href="{{ url_for('admin.detail_examen', id=examen.id) }}" class="btn btn-secondary mt-3">Retour</a>
+{% endblock %}
