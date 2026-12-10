@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Matières de {{ teacher.nom }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">Matières de {{ teacher.prenom }} {{ teacher.nom }}</h2>
+<div class="row">
+    <div class="col-md-5">
+        <div class="card mb-3">
+            <div class="card-header">Attribuer une matière</div>
+            <div class="card-body">
+                <form method="POST">
+                    {{ form.hidden_tag() }}
+                    <div class="mb-3">{{ form.matiere_id.label(class="form-label") }}{{ form.matiere_id(class="form-select") }}</div>
+                    <div class="mb-3">{{ form.examen_id.label(class="form-label") }}{{ form.examen_id(class="form-select") }}</div>
+                    <button type="submit" class="btn btn-primary">Attribuer</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header">Attributions actuelles</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead><tr><th>Matière</th><th>Examen</th><th></th></tr></thead>
+                    <tbody>
+                    {% for a in attributions %}
+                    <tr>
+                        <td>{{ a.matiere.nom }}</td>
+                        <td>{% if a.examen %}{{ a.examen.type_examen }} {{ a.examen.annee }}{% else %}Tous{% endif %}</td>
+                        <td>
+                            <form method="POST" action="{{ url_for('admin.supprimer_attribution', id=a.id) }}" class="d-inline">
+                                <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="3" class="text-muted">Aucune attribution.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<a href="{{ url_for('admin.enseignants') }}" class="btn btn-secondary mt-3">Retour</a>
+{% endblock %}
