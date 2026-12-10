@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Import candidats{% endblock %}
+{% block content %}
+<h2 class="mb-4">Import Excel - {{ examen.type_examen }} {{ examen.annee }}</h2>
+<div class="card"><div class="card-body">
+    <p>Le fichier Excel doit contenir (ligne 1 = en-têtes) :</p>
+    <table class="table table-sm table-bordered w-auto">
+        <tr><th>A : Nom</th><th>B : Prénom</th><th>C : Série (All, Esp, C, D)</th></tr>
+        <tr><td>DUPONT</td><td>Jean</td><td>C</td></tr>
+    </table>
+    <form method="POST" enctype="multipart/form-data" class="mt-3">
+        <div class="mb-3"><input type="file" name="file" accept=".xlsx" class="form-control" required></div>
+        <button type="submit" class="btn btn-primary"><i class="bi bi-upload"></i> Importer</button>
+        <a href="{{ url_for('admin.detail_examen', id=examen.id) }}" class="btn btn-secondary">Annuler</a>
+    </form>
+</div></div>
+{% endblock %}
