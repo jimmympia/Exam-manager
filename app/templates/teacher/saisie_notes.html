@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Saisie des notes{% endblock %}
+{% block content %}
+<h2 class="mb-4"><i class="bi bi-pencil-square"></i> Saisie des notes</h2>
+<div class="card mb-4">
+    <div class="card-body">
+        <form method="GET" class="row g-3">
+            <div class="col-md-5">
+                <label class="form-label">Examen</label>
+                <select name="examen_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Sélectionner un examen --</option>
+                    {% for e in examens %}
+                    <option value="{{ e.id }}" {% if examen and examen.id == e.id %}selected{% endif %}>
+                        {{ e.type_examen }} {{ e.annee }} ({{ e.session }})
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if examen and matieres_dispo %}
+            <div class="col-md-5">
+                <label class="form-label">Matière</label>
+                <select name="matiere_id" class="form-select" onchange="this.form.submit()">
+                    <option value="">-- Sélectionner une matière --</option>
+                    {% for m in matieres_dispo %}
+                    <option value="{{ m.id }}" {% if matiere and matiere.id == m.id %}selected{% endif %}>{{ m.nom }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+{% if examen and matiere %}
+<div class="card mb-4">
+    <div class="card-header">Saisie rapide - {{ matiere.nom }} ({{ examen.type_examen }} {{ examen.annee }})</div>
+    <div class="card-body">
+        <form method="POST" class="row g-2 align-items-end">
+            <input type="hidden" name="examen_id" value="{{ examen.id }}">
+            <input type="hidden" name="matiere_id" value="{{ matiere.id }}">
+            <input type="hidden" name="action" value="save_one">
+            <div class="col-md-3">
+                <label class="form-label">N° de table</label>
+                <input type="text" name="numero_table" class="form-control" maxlength="4" pattern="[0-9]{4}" required placeholder="Ex: 1234">
+            </div>
+            <div class="col-md-3">
+                <label class="form-label">Note (0-20)</label>
+                <input type="number" name="valeur" class="form-control" min="0" max="20" step="0.25" placeholder="Ex: 12.5">
+            </div>
+            <div class="col-md-2">
+                <div class="form-check mt-4">
+                    <input type="checkbox" name="est_absence" class="form-check-input" id="abs">
+                    <label class="form-check-label" for="abs">Absent</label>
+                </div>
+            </div>
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100">Enregistrer</button>
+            </div>
+        </form>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header d-flex justify-content-between flex-wrap gap-2">
+        <span>Notes saisies ({{ notes_existantes|length }} / {{ candidats|length }})</span>
+        {% if notes_existantes %}
+        <form method="POST" class="d-inline">
+            <input type="hidden" name="examen_id" value="{{ examen.id }}">
+            <input type="hidden" name="matiere_id" value="{{ matiere.id }}">
+            <input type="hidden" name="action" value="validate_all">
+            <button type="submit" class="btn btn-sm btn-success" onclick="return confirm('Valider toutes les notes ?')">
+                <i class="bi bi-check2-all"></i> Valider toutes
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead><tr><th>N° Table</th><th>Note</th><th>Statut</th></tr></thead>
+                <tbody>
+                {% for c in candidats %}
+                {% set n = notes_existantes.get(c.id) %}
+                <tr>
+                    <td><code>{{ c.numero_table }}</code></td>
+                    <td>{% if n %}{% if n.est_absence %}<span class="badge bg-warning text-dark">ABS</span>{% else %}{{ n.valeur }}{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}</td>
+                    <td>
+                        {% if n and n.validee %}<span class="badge bg-success">Validée</span>
+                        {% elif n %}<span class="badge bg-secondary">Brouillon</span>
+                        {% else %}<span class="badge bg-light text-dark">Non saisie</span>{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% elif examen %}
+<div class="alert alert-info">Sélectionnez une matière pour commencer la saisie.</div>
+{% else %}
+<div class="alert alert-info">Sélectionnez un examen pour commencer.</div>
+{% endif %}
+{% endblock %}
