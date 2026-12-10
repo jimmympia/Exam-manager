@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">{{ title }}</h2>
+<div class="card"><div class="card-body">
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="mb-3">{{ form.type_examen.label(class="form-label") }}{{ form.type_examen(class="form-select") }}</div>
+    <div class="mb-3">{{ form.annee.label(class="form-label") }}{{ form.annee(class="form-control") }}</div>
+    <div class="mb-3">{{ form.session.label(class="form-label") }}{{ form.session(class="form-control") }}</div>
+    <button type="submit" class="btn btn-primary">Créer</button>
+    <a href="{{ url_for('admin.examens') }}" class="btn btn-secondary">Annuler</a>
+</form>
+</div></div>
+{% endblock %}
