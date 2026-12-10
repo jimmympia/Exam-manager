@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ examen.type_examen }} {{ examen.annee }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="{{ url_for('admin.examens') }}">Examens</a></li>
+        <li class="breadcrumb-item active">{{ examen.type_examen }} {{ examen.annee }}</li>
+    </ol>
+</nav>
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2>{{ examen.type_examen }} {{ examen.annee }} <small class="text-muted">({{ examen.session }})</small></h2>
+    <div>
+        <a href="{{ url_for('admin.gerer_matieres_examen', id=examen.id) }}" class="btn btn-outline-primary btn-sm">Matières</a>
+        <a href="{{ url_for('admin.resultats', id=examen.id) }}" class="btn btn-success btn-sm">Résultats</a>
+        <a href="{{ url_for('admin.statistiques', id=examen.id) }}" class="btn btn-info btn-sm">Statistiques</a>
+        <a href="{{ url_for('admin.export_pdf', id=examen.id) }}" class="btn btn-danger btn-sm"><i class="bi bi-file-pdf"></i> PDF</a>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card stat-card primary"><div class="card-body"><h6 class="text-muted">Candidats</h6><h3>{{ candidats|length }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card success"><div class="card-body"><h6 class="text-muted">Classés</h6><h3>{{ classés }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card warning"><div class="card-body"><h6 class="text-muted">Non classés</h6><h3>{{ non_classés }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card danger"><div class="card-body"><h6 class="text-muted">Admis</h6><h3>{{ admis }}</h3></div></div></div>
+</div>
+<div class="card">
+    <div class="card-header d-flex justify-content-between flex-wrap gap-2">
+        <span>Candidats (ordre alphabétique)</span>
+        <div>
+            <a href="{{ url_for('admin.ajouter_candidat', examen_id=examen.id) }}" class="btn btn-sm btn-primary"><i class="bi bi-plus"></i> Ajouter</a>
+            <a href="{{ url_for('admin.import_candidats', id=examen.id) }}" class="btn btn-sm btn-outline-secondary"><i class="bi bi-upload"></i> Import Excel</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead><tr><th>Nom</th><th>Prénom</th><th>Série</th><th>N° Table</th><th>Moyenne</th><th>Décision</th><th></th></tr></thead>
+                <tbody>
+                {% for c in candidats %}
+                <tr class="{% if c.decision() == 'Admis' %}admis{% elif c.decision() == 'Non classé' %}nonclasse{% endif %}">
+                    <td>{{ c.nom }}</td>
+                    <td>{{ c.prenom }}</td>
+                    <td>{{ c.serie.nom }}</td>
+                    <td><code>{{ c.numero_table }}</code></td>
+                    <td>{{ c.moyenne() or '-' }}</td>
+                    <td>
+                        {% if c.decision() == 'Admis' %}<span class="badge badge-admis">Admis</span>
+                        {% elif c.decision() == 'Ajourné' %}<span class="badge badge-ajourne">Ajourné</span>
+                        {% else %}<span class="badge badge-nonclasse">Non classé</span>{% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('admin.supprimer_candidat', id=c.id) }}" class="d-inline" onsubmit="return confirm('Supprimer ?')">
+                            <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-muted">Aucun candidat.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
