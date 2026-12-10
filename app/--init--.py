@@ -10,23 +10,23 @@ login_manager.login_message_category = 'warning'
 login_manager.login_message = "Veuillez vous connecter pour accéder à cette page."
 
 def create_app(config_class=Config):
-    app = Flask(__name__)
-    app.config.from_object(config_class)
+    application = Flask(__name__)
+    application.config.from_object(config_class)
 
-    db.init_app(app)
-    login_manager.init_app(app)
+    db.init_app(application)
+    login_manager.init_app(application)
 
     from app.routes.auth import auth_bp
     from app.routes.admin import admin_bp
     from app.routes.teacher import teacher_bp
     from app.routes.main import main_bp
 
-    app.register_blueprint(auth_bp)
-    app.register_blueprint(admin_bp, url_prefix='/admin')
-    app.register_blueprint(teacher_bp, url_prefix='/teacher')
-    app.register_blueprint(main_bp)
+    application.register_blueprint(auth_bp)
+    application.register_blueprint(admin_bp, url_prefix='/admin')
+    application.register_blueprint(teacher_bp, url_prefix='/teacher')
+    application.register_blueprint(main_bp)
 
-    with app.app_context():
+    with application.app_context():
         db.create_all()
         from app.models import User, Serie
         if not User.query.filter_by(username='admin').first():
@@ -45,4 +45,4 @@ def create_app(config_class=Config):
 
         db.session.commit()
 
-    return app
+    return application
