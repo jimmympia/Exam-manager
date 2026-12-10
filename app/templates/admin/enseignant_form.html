@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">{{ title }}</h2>
+<div class="card"><div class="card-body">
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="row">
+        <div class="col-md-6 mb-3">{{ form.nom.label(class="form-label") }}{{ form.nom(class="form-control") }}</div>
+        <div class="col-md-6 mb-3">{{ form.prenom.label(class="form-label") }}{{ form.prenom(class="form-control") }}</div>
+    </div>
+    <div class="mb-3">{{ form.username.label(class="form-label") }}{{ form.username(class="form-control") }}
+        <div class="form-text">L'enseignant se connectera avec ce nom.</div>
+    </div>
+    <div class="mb-3">{{ form.password.label(class="form-label") }}{{ form.password(class="form-control") }}
+        <div class="form-text">Laissez vide pour ne pas changer.</div>
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a href="{{ url_for('admin.enseignants') }}" class="btn btn-secondary">Annuler</a>
+</form>
+</div></div>
+{% endblock %}
