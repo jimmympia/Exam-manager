@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Statistiques - {{ examen.type_examen }} {{ examen.annee }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Statistiques - {{ examen.type_examen }} {{ examen.annee }}</h2>
+    <a href="{{ url_for('admin.detail_examen', id=examen.id) }}" class="btn btn-outline-secondary">Retour</a>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-2"><div class="card stat-card primary"><div class="card-body text-center"><h6>Total</h6><h3>{{ total }}</h3></div></div></div>
+    <div class="col-6 col-md-2"><div class="card stat-card success"><div class="card-body text-center"><h6>Classés</h6><h3>{{ classés }}</h3></div></div></div>
+    <div class="col-6 col-md-2"><div class="card stat-card warning"><div class="card-body text-center"><h6>Non classés</h6><h3>{{ non_classés }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card success"><div class="card-body text-center"><h6>Admis</h6><h3>{{ admis }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card danger"><div class="card-body text-center"><h6>Ajournés</h6><h3>{{ ajournes }}</h3></div></div></div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Répartition des résultats</div>
+            <div class="card-body"><canvas id="chartResultats" height="200"></canvas></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">Par série</div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <thead><tr><th>Série</th><th>Total</th><th>Classés</th><th>Non classés</th><th>Admis</th><th>Ajournés</th></tr></thead>
+                    <tbody>
+                    {% for nom, s in stats_series.items() %}
+                    <tr>
+                        <td><strong>{{ nom }}</strong></td>
+                        <td>{{ s.total }}</td>
+                        <td>{{ s.classés }}</td>
+                        <td>{{ s.non_classés }}</td>
+                        <td>{{ s.admis }}</td>
+                        <td>{{ s.ajournes }}</td>
+                    </tr>
+                    {% else %}
+                    <tr><td colspan="6" class="text-muted">Aucune donnée.</td></tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="card">
+    <div class="card-header">Statistiques par matière (max / min / moyenne)</div>
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead><tr><th>Matière</th><th>Note max</th><th>Note min</th><th>Moyenne</th><th>Nb notes</th></tr></thead>
+            <tbody>
+            {% for nom, s in stats_matieres.items() %}
+            <tr>
+                <td>{{ nom }}</td>
+                <td><span class="badge bg-success">{{ s.max }}</span></td>
+                <td><span class="badge bg-danger">{{ s.min }}</span></td>
+                <td>{{ s.moyenne }}</td>
+                <td>{{ s.nb }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" class="text-muted">Aucune note saisie.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+{% block extra_js %}
+<script>
+new Chart(document.getElementById('chartResultats'), {
+    type: 'doughnut',
+    data: {
+        labels: ['Admis', 'Ajournés', 'Non classés'],
+        datasets: [{ data: [{{ admis }}, {{ ajournes }}, {{ non_classés }}], backgroundColor: ['#38a169', '#e53e3e', '#d69e2e'] }]
+    },
+    options: { responsive: true, plugins: { legend: { position: 'bottom' } } }
+});
+</script>
+{% endblock %}
