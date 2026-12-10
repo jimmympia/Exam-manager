@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Résultats - {{ examen.type_examen }} {{ examen.annee }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 no-print flex-wrap gap-2">
+    <h2>Résultats - {{ examen.type_examen }} {{ examen.annee }}</h2>
+    <div>
+        <a href="{{ url_for('admin.export_pdf', id=examen.id) }}" class="btn btn-danger"><i class="bi bi-file-pdf"></i> PDF</a>
+        <button onclick="window.print()" class="btn btn-secondary"><i class="bi bi-printer"></i> Imprimer</button>
+        <a href="{{ url_for('admin.detail_examen', id=examen.id) }}" class="btn btn-outline-secondary">Retour</a>
+    </div>
+</div>
+<div class="mb-3 no-print">
+    <form method="GET" class="d-flex gap-2">
+        <select name="serie" class="form-select w-auto" onchange="this.form.submit()">
+            <option value="">Toutes les séries</option>
+            {% for s in series %}
+            <option value="{{ s.id }}" {% if serie_id == s.id %}selected{% endif %}>{{ s.nom }}</option>
+            {% endfor %}
+        </select>
+    </form>
+</div>
+<div class="card">
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-bordered table-sm mb-0">
+                <thead class="table-dark">
+                    <tr>
+                        <th>#</th><th>Nom</th><th>Prénom</th><th>Série</th><th>N° Table</th>
+                        {% for m in matieres %}<th>{{ m.matiere.nom }}</th>{% endfor %}
+                        <th>Moyenne</th><th>Décision</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for c in candidats %}
+                <tr class="{% if c.decision() == 'Admis' %}admis{% elif c.decision() == 'Non classé' %}nonclasse{% endif %}">
+                    <td>{{ loop.index }}</td>
+                    <td>{{ c.nom }}</td>
+                    <td>{{ c.prenom }}</td>
+                    <td>{{ c.serie.nom }}</td>
+                    <td>{{ c.numero_table }}</td>
+                    {% set notes_dict = {} %}
+                    {% for n in c.notes %}{% set _ = notes_dict.update({n.matiere_id: n}) %}{% endfor %}
+                    {% for m in matieres %}
+                    <td>
+                        {% set n = notes_dict.get(m.matiere_id) %}
+                        {% if n %}{% if n.est_absence %}ABS{% else %}{{ n.valeur if n.valeur is not none else '-' }}{% endif %}
+                        {% else %}-{% endif %}
+                    </td>
+                    {% endfor %}
+                    <td><strong>{{ c.moyenne() or '-' }}</strong></td>
+                    <td>
+                        {% if c.decision() == 'Admis' %}<span class="badge badge-admis">Admis</span>
+                        {% elif c.decision() == 'Ajourné' %}<span class="badge badge-ajourne">Ajourné</span>
+                        {% else %}<span class="badge badge-nonclasse">Non classé</span>{% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="20" class="text-muted text-center">Aucun candidat.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
