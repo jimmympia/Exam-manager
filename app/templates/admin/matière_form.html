@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">{{ title }}</h2>
+<div class="card"><div class="card-body">
+<form method="POST">
+    {{ form.hidden_tag() }}
+    <div class="mb-3">{{ form.nom.label(class="form-label") }}{{ form.nom(class="form-control") }}</div>
+    <div class="mb-3">{{ form.coefficient_defaut.label(class="form-label") }}{{ form.coefficient_defaut(class="form-control") }}</div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a href="{{ url_for('admin.matieres') }}" class="btn btn-secondary">Annuler</a>
+</form>
+</div></div>
+{% endblock %}
