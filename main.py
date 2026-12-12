@@ -11,8 +11,10 @@ from wtforms import StringField, PasswordField, SubmitField, SelectField, FloatF
 from wtforms.validators import DataRequired, Length, NumberRange, Optional
 
 from config import Config
-from models import (db, User, Serie, Matiere, Examen, MatiereExamen,
-                    EnseignantMatiere, Candidat, Note)
+from models import (
+    db, User, Serie, Classe, Matiere, Examen,
+    MatiereClasse, EnseignantMatiere, Candidat, Note
+)
 
 app = Flask(__name__)
 app.config.from_object(Config)
