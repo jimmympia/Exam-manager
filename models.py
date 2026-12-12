@@ -9,7 +9,7 @@ class User(UserMixin, db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
     password_hash = db.Column(db.String(256), nullable=False)
-    role = db.Column(db.String(20), nullable=False, default='teacher')  # admin / teacher
+    role = db.Column(db.String(20), nullable=False, default='teacher')
     nom = db.Column(db.String(100), nullable=False)
     prenom = db.Column(db.String(100), nullable=False)
     is_active = db.Column(db.Boolean, default=True)
@@ -22,56 +22,70 @@ class User(UserMixin, db.Model):
 
 class Serie(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    nom = db.Column(db.String(20), unique=True, nullable=False)
+    nom = db.Column(db.String(20), unique=True, nullable=False)  # All, Esp, C, D, A4
+
+class Classe(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    nom = db.Column(db.String(30), unique=True, nullable=False)  # 3eALL, 1ereC, TleD...
+    type_examen = db.Column(db.String(50), nullable=False)       # BEPC, PROBATOIRE, BACCALAUREAT
+    serie_nom = db.Column(db.String(20), nullable=False)         # All, Esp, C, D
 
 class Matiere(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nom = db.Column(db.String(100), unique=True, nullable=False)
-    coefficient = db.Column(db.Float, default=1.0)
 
 class Examen(db.Model):
     id = db.Column(db.Integer, primary_key=True)
-    type_examen = db.Column(db.String(50), nullable=False)  # BEPC, PROBATOIRE, BAC
+    type_examen = db.Column(db.String(50), nullable=False)
     annee = db.Column(db.Integer, nullable=False)
     session = db.Column(db.String(50), default='Normale')
     est_actif = db.Column(db.Boolean, default=True)
 
-class MatiereExamen(db.Model):
+class MatiereClasse(db.Model):
+    """Coefficient d'une matière pour une classe donnée"""
     id = db.Column(db.Integer, primary_key=True)
-    examen_id = db.Column(db.Integer, db.ForeignKey('examen.id'), nullable=False)
     matiere_id = db.Column(db.Integer, db.ForeignKey('matiere.id'), nullable=False)
+    classe_id = db.Column(db.Integer, db.ForeignKey('classe.id'), nullable=False)
     coefficient = db.Column(db.Float, default=1.0)
+    matiere = db.relationship('Matiere')
+    classe = db.relationship('Classe')
 
 class EnseignantMatiere(db.Model):
+    """Attribution enseignant ↔ matière (optionnel : par examen ou classe)"""
     id = db.Column(db.Integer, primary_key=True)
     enseignant_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     matiere_id = db.Column(db.Integer, db.ForeignKey('matiere.id'), nullable=False)
+    examen_id = db.Column(db.Integer, db.ForeignKey('examen.id'), nullable=True)
+    classe_id = db.Column(db.Integer, db.ForeignKey('classe.id'), nullable=True)
+    matiere = db.relationship('Matiere')
+    examen = db.relationship('Examen')
+    classe = db.relationship('Classe')
 
 class Candidat(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nom = db.Column(db.String(100), nullable=False)
     prenom = db.Column(db.String(100), nullable=False)
+    sexe = db.Column(db.String(1), nullable=False, default='M')  # M ou F
     numero_table = db.Column(db.String(4), nullable=False)
     examen_id = db.Column(db.Integer, db.ForeignKey('examen.id'), nullable=False)
-    serie_id = db.Column(db.Integer, db.ForeignKey('serie.id'), nullable=False)
+    classe_id = db.Column(db.Integer, db.ForeignKey('classe.id'), nullable=False)
 
     examen = db.relationship('Examen', backref='candidats')
-    serie = db.relationship('Serie')
+    classe = db.relationship('Classe')
     notes = db.relationship('Note', backref='candidat', cascade='all, delete-orphan')
 
     def moyenne(self):
-        matieres = MatiereExamen.query.filter_by(examen_id=self.examen_id).all()
-        if not matieres:
+        matieres_cl = MatiereClasse.query.filter_by(classe_id=self.classe_id).all()
+        if not matieres_cl:
             return None
         notes_dict = {n.matiere_id: n for n in self.notes}
-        total_points = 0
-        total_coef = 0
-        for me in matieres:
-            note = notes_dict.get(me.matiere_id)
+        total_points = total_coef = 0
+        for mc in matieres_cl:
+            note = notes_dict.get(mc.matiere_id)
             if note is None or note.est_absence or note.valeur is None:
-                return None  # Non classé
-            total_points += note.valeur * me.coefficient
-            total_coef += me.coefficient
+                return None
+            total_points += note.valeur * mc.coefficient
+            total_coef += mc.coefficient
         if total_coef == 0:
             return None
         return round(total_points / total_coef, 2)
@@ -94,5 +108,4 @@ class Note(db.Model):
     validee = db.Column(db.Boolean, default=False)
     saisie_par_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=True)
     date_saisie = db.Column(db.DateTime, default=datetime.utcnow)
-
     matiere = db.relationship('Matiere')
