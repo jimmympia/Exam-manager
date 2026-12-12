@@ -55,7 +55,7 @@ class ExamenForm(FlaskForm):
 class CandidatForm(FlaskForm):
     nom = StringField('Nom', validators=[DataRequired()])
     prenom = StringField('Prénom', validators=[DataRequired()])
-    serie_id = SelectField('Série', coerce=int)
+    classe_id = SelectField('Classe', coerce=int)
     submit = SubmitField('Ajouter')
 
 # ---------- Décorateurs ----------
@@ -261,25 +261,44 @@ def matieres_examen(id):
     return render_template('matieres_examen.html', examen=examen, mes=mes, matieres=matieres)
 
 @app.route('/examens/<int:examen_id>/candidats/ajouter', methods=['GET', 'POST'])
+@app.route('/examens/<int:examen_id>/candidats/ajouter', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def ajouter_candidat(examen_id):
     examen = Examen.query.get_or_404(examen_id)
     form = CandidatForm()
-    if examen.type_examen == 'BEPC':
-        series = Serie.query.filter(Serie.nom.in_(['All', 'Esp'])).all()
-    else:
-        series = Serie.query.filter(Serie.nom.in_(['All', 'Esp', 'C', 'D'])).all()
-    form.serie_id.choices = [(s.id, s.nom) for s in series]
+
+    classes = Classe.query.filter_by(
+        type_examen=examen.type_examen
+    ).all()
+
+    form.classe_id.choices = [
+        (c.id, c.nom) for c in classes
+    ]
+
     if form.validate_on_submit():
         num = generate_numero(examen_id)
-        c = Candidat(nom=form.nom.data.upper(), prenom=form.prenom.data.title(),
-                     numero_table=num, examen_id=examen_id, serie_id=form.serie_id.data)
-        db.session.add(c)
+
+        candidat = Candidat(
+            nom=form.nom.data.upper(),
+            prenom=form.prenom.data.title(),
+            numero_table=num,
+            examen_id=examen_id,
+            classe_id=form.classe_id.data
+        )
+
+        db.session.add(candidat)
         db.session.commit()
+
         flash(f'Candidat ajouté. N° table : {num}', 'success')
         return redirect(url_for('detail_examen', id=examen_id))
-    return render_template('form.html', form=form, title='Ajouter un candidat', back=url_for('detail_examen', id=examen_id))
+
+    return render_template(
+        'form.html',
+        form=form,
+        title='Ajouter un candidat',
+        back=url_for('detail_examen', id=examen_id)
+    )
 
 @app.route('/candidats/<int:id>/supprimer', methods=['POST'])
 @login_required
@@ -348,7 +367,7 @@ def saisie():
             if n:
                 notes_existantes[c.id] = n
 
-    if request.method == 'POST' and examen and matiere:
+    if request.method == 'POST'î and examen and matiere:
         action = request.form.get('action')
         if action == 'save_one':
             numero = request.form.get('numero_table', '').strip()
@@ -412,7 +431,7 @@ with app.app_context():
     db.session.commit()
 @app.route('/setup-admin')
 def setup_admin():
-    """Route temporaire pour créer/réinitialiser l'admin"""
+    """Route temporaire pour c7réer/réinitialiser l'admin"""
     admin = User.query.filter_by(username='admin').first()
     if admin:
         admin.set_password('admin123')
