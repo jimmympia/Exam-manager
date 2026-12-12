@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Statistiques{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-4">
+    <h2>Statistiques - {{ examen.type_examen }} {{ examen.annee }}</h2>
+    <a href="{{ url_for('detail_examen', id=examen.id) }}" class="btn btn-outline-secondary">Retour</a>
+</div>
+<div class="row g-3">
+    <div class="col-6 col-md-2"><div class="card stat-card"><div class="card-body text-center"><h6>Total</h6><h3>{{ total }}</h3></div></div></div>
+    <div class="col-6 col-md-2"><div class="card stat-card"><div class="card-body text-center"><h6>Classés</h6><h3>{{ classes }}</h3></div></div></div>
+    <div class="col-6 col-md-2"><div class="card stat-card"><div class="card-body text-center"><h6>Non classés</h6><h3>{{ non_classes }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body text-center"><h6>Admis</h6><h3>{{ admis }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body text-center"><h6>Ajournés</h6><h3>{{ ajournes }}</h3></div></div></div>
+</div>
+{% endblock %}
