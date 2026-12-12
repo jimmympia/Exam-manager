@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Matières{% endblock %}
+{% block content %}
+<h2 class="mb-4">Matières de {{ teacher.prenom }} {{ teacher.nom }}</h2>
+<div class="row">
+<div class="col-md-5">
+<div class="card mb-3"><div class="card-header">Attribuer</div><div class="card-body">
+<form method="POST">
+    <select name="matiere_id" class="form-select mb-3">
+        {% for m in matieres %}<option value="{{ m.id }}">{{ m.nom }}</option>{% endfor %}
+    </select>
+    <button class="btn btn-primary">Attribuer</button>
+</form>
+</div></div>
+</div>
+<div class="col-md-7">
+<div class="card"><div class="card-header">Attributions</div><div class="card-body">
+<ul>{% for a in attributions %}<li>{{ a.matiere.nom if a.matiere else a.matiere_id }}</li>{% else %}<li class="text-muted">Aucune</li>{% endfor %}</ul>
+</div></div>
+</div>
+</div>
+<a href="{{ url_for('enseignants') }}" class="btn btn-secondary mt-3">Retour</a>
+{% endblock %}
