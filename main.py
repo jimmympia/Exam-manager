@@ -366,7 +366,7 @@ def saisie():
             if n:
                 notes_existantes[c.id] = n
 
-    if request.method == 'POST'î and examen and matiere:
+    if request.method == 'POST' and examen and matiere:
         action = request.form.get('action')
         if action == 'save_one':
             numero = request.form.get('numero_table', '').strip()
