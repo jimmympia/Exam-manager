@@ -34,6 +34,31 @@ class Matiere(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     nom = db.Column(db.String(100), unique=True, nullable=False)
 
+class MatiereExamen(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    examen_id = db.Column(
+        db.Integer,
+        db.ForeignKey('examen.id'),
+        nullable=False
+    )
+    matiere_id = db.Column(
+        db.Integer,
+        db.ForeignKey('matiere.id'),
+        nullable=False
+    )
+    coefficient = db.Column(db.Float, default=1.0, nullable=False)
+
+    examen = db.relationship('Examen')
+    matiere = db.relationship('Matiere')
+
+    __table_args__ = (
+        db.UniqueConstraint(
+            'examen_id',
+            'matiere_id',
+            name='uq_matiere_examen'
+        ),
+    )
+
 class Examen(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     type_examen = db.Column(db.String(50), nullable=False)
