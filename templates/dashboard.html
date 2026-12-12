@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Tableau de bord{% endblock %}
+{% block content %}
+<h2 class="mb-4">Tableau de bord</h2>
+{% if current_user.role == 'admin' %}
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Enseignants</h6><h3>{{ nb_enseignants }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Candidats</h6><h3>{{ nb_candidats }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Examens</h6><h3>{{ nb_examens }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Matières</h6><h3>{{ nb_matieres }}</h3></div></div></div>
+</div>
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <span>Examens récents</span>
+        <a href="{{ url_for('ajouter_examen') }}" class="btn btn-sm btn-primary">+ Nouvel examen</a>
+    </div>
+    <div class="card-body">
+        <table class="table table-hover">
+            <thead><tr><th>Type</th><th>Année</th><th>Session</th><th></th></tr></thead>
+            <tbody>
+            {% for e in examens %}
+            <tr>
+                <td>{{ e.type_examen }}</td><td>{{ e.annee }}</td><td>{{ e.session }}</td>
+                <td><a href="{{ url_for('detail_examen', id=e.id) }}" class="btn btn-sm btn-outline-primary">Gérer</a></td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-muted">Aucun examen.</td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-header">Mes matières</div>
+    <div class="card-body">
+        {% if matieres %}
+        <ul>{% for m in matieres %}<li>{{ m.nom }}</li>{% endfor %}</ul>
+        {% else %}
+        <p class="text-muted">Aucune matière attribuée.</p>
+        {% endif %}
+        <a href="{{ url_for('saisie') }}" class="btn btn-primary">Saisir les notes</a>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
