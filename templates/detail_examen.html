@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ examen.type_examen }} {{ examen.annee }}{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+    <h2>{{ examen.type_examen }} {{ examen.annee }} <small class="text-muted">({{ examen.session }})</small></h2>
+    <div>
+        <a href="{{ url_for('matieres_examen', id=examen.id) }}" class="btn btn-sm btn-outline-primary">Matières</a>
+        <a href="{{ url_for('resultats', id=examen.id) }}" class="btn btn-sm btn-success">Résultats</a>
+        <a href="{{ url_for('statistiques', id=examen.id) }}" class="btn btn-sm btn-info">Stats</a>
+    </div>
+</div>
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Candidats</h6><h3>{{ candidats|length }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Classés</h6><h3>{{ classes }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Non classés</h6><h3>{{ non_classes }}</h3></div></div></div>
+    <div class="col-6 col-md-3"><div class="card stat-card"><div class="card-body"><h6 class="text-muted">Admis</h6><h3>{{ admis }}</h3></div></div></div>
+</div>
+<div class="card">
+    <div class="card-header d-flex justify-content-between">
+        <span>Candidats</span>
+        <a href="{{ url_for('ajouter_candidat', examen_id=examen.id) }}" class="btn btn-sm btn-primary">+ Ajouter</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead><tr><th>Nom</th><th>Prénom</th><th>Série</th><th>N° Table</th><th>Moyenne</th><th>Décision</th><th></th></tr></thead>
+                <tbody>
+                {% for c in candidats %}
+                <tr class="{% if c.decision() == 'Admis' %}admis{% elif c.decision() == 'Non classé' %}nonclasse{% endif %}">
+                    <td>{{ c.nom }}</td>
+                    <td>{{ c.prenom }}</td>
+                    <td>{{ c.serie.nom }}</td>
+                    <td><code>{{ c.numero_table }}</code></td>
+                    <td>{{ c.moyenne() or '-' }}</td>
+                    <td>
+                        {% if c.decision() == 'Admis' %}<span class="badge badge-admis">Admis</span>
+                        {% elif c.decision() == 'Ajourné' %}<span class="badge badge-ajourne">Ajourné</span>
+                        {% else %}<span class="badge badge-nonclasse">Non classé</span>{% endif %}
+                    </td>
+                    <td>
+                        <form method="POST" action="{{ url_for('supprimer_candidat', id=c.id) }}" class="d-inline" onsubmit="return confirm('Supprimer ?')">
+                            <button class="btn btn-sm btn-outline-danger">X</button>
+                        </form>
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="7" class="text-muted">Aucun candidat.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
