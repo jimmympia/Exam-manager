@@ -43,7 +43,6 @@ class TeacherForm(FlaskForm):
 
 class MatiereForm(FlaskForm):
     nom = StringField('Nom', validators=[DataRequired()])
-    coefficient = FloatField('Coefficient', validators=[DataRequired(), NumberRange(0.5, 10)], default=1.0)
     submit = SubmitField('Enregistrer')
 
 class ExamenForm(FlaskForm):
