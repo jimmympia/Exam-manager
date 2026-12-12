@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% block content %}
+<h2 class="mb-4">{{ title }}</h2>
+<div class="card"><div class="card-body">
+<form method="POST">
+    {{ form.hidden_tag() }}
+    {% for field in form if field.name != 'csrf_token' and field.name != 'submit' %}
+    <div class="mb-3">
+        {{ field.label(class="form-label") }}
+        {{ field(class="form-control" if field.type != 'SelectField' else 'form-select') }}
+    </div>
+    {% endfor %}
+    {{ form.submit(class="btn btn-primary") }}
+    <a href="{{ back }}" class="btn btn-secondary">Annuler</a>
+</form>
+</div></div>
+{% endblock %}
