@@ -408,7 +408,24 @@ with app.app_context():
         if not Serie.query.filter_by(nom=s).first():
             db.session.add(Serie(nom=s))
     db.session.commit()
-
+@app.route('/setup-admin')
+def setup_admin():
+    """Route temporaire pour créer/réinitialiser l'admin"""
+    admin = User.query.filter_by(username='admin').first()
+    if admin:
+        admin.set_password('admin123')
+        db.session.commit()
+        return "Mot de passe admin réinitialisé à : admin123"
+    else:
+        admin = User(username='admin', role='admin', nom='ADMIN', prenom='Système')
+        admin.set_password('admin123')
+        db.session.add(admin)
+        # Créer les séries aussi
+        for s in ['All', 'Esp', 'C', 'D']:
+            if not Serie.query.filter_by(nom=s).first():
+                db.session.add(Serie(nom=s))
+        db.session.commit()
+        return "Admin créé : admin / admin123"
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)
