@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Examens{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-4">
+    <h2>Examens</h2>
+    <a href="{{ url_for('ajouter_examen') }}" class="btn btn-primary">+ Créer</a>
+</div>
+<div class="card"><div class="card-body">
+<table class="table table-hover">
+    <thead><tr><th>Type</th><th>Année</th><th>Session</th><th></th></tr></thead>
+    <tbody>
+    {% for e in examens %}
+    <tr>
+        <td><strong>{{ e.type_examen }}</strong></td>
+        <td>{{ e.annee }}</td>
+        <td>{{ e.session }}</td>
+        <td>
+            <a href="{{ url_for('detail_examen', id=e.id) }}" class="btn btn-sm btn-primary">Gérer</a>
+            <a href="{{ url_for('resultats', id=e.id) }}" class="btn btn-sm btn-success">Résultats</a>
+            <a href="{{ url_for('statistiques', id=e.id) }}" class="btn btn-sm btn-info">Stats</a>
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="4" class="text-muted">Aucun examen.</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+</div></div>
+{% endblock %}
