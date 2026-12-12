@@ -1,5 +1,6 @@
 import os
 import random
+import math
 from datetime import datetime
 from functools import wraps
 
@@ -13,7 +14,7 @@ from wtforms.validators import DataRequired, Length, NumberRange, Optional
 from config import Config
 from models import (
     db, User, Serie, Classe, Matiere, Examen,
-    MatiereClasse, EnseignantMatiere, Candidat, Note
+    MatiereClasse, MatiereExamen, EnseignantMatiere, Candidat, Note
 )
 
 app = Flask(__name__)
@@ -26,7 +27,10 @@ login_manager.login_message_category = 'warning'
 
 @login_manager.user_loader
 def load_user(user_id):
-    return User.query.get(int(user_id))
+    return User.query.filter_by(
+        id=int(user_id),
+        is_active=True
+    ).first()
 
 # ---------- Formulaires ----------
 class LoginForm(FlaskForm):
@@ -77,11 +81,18 @@ def teacher_required(f):
     return decorated
 
 def generate_numero(examen_id):
-    existing = {c.numero_table for c in Candidat.query.filter_by(examen_id=examen_id).all()}
-    while True:
-        num = f"{random.randint(1000, 9999)}"
-        if num not in existing:
-            return num
+    existing = {
+        c.numero_table
+        for c in Candidat.query.filter_by(examen_id=examen_id).all()
+    }
+
+    disponibles = [
+        str(num)
+        for num in range(1000, 10000)
+        if str(num) not in existing
+    ]
+
+    return random.choice(disponibles) if disponibles else None
 
 # ---------- Auth ----------
 @app.route('/')
@@ -122,10 +133,16 @@ def dashboard():
             nb_matieres=Matiere.query.count(),
             examens=Examen.query.order_by(Examen.annee.desc()).limit(5).all())
     else:
-        attributions = EnseignantMatiere.query.filter_by(enseignant_id=current_user.id).all()
-        matieres_ids = [a.matiere_id for a in attributions]
-        matieres = Matiere.query.filter(Matiere.id.in_(matieres_ids)).all() if matieres_ids else []
-        return render_template('dashboard.html', matieres=matieres)
+        attributions = EnseignantMatiere.query.filter(
+            EnseignantMatiere.enseignant_id == current_user.id,
+            EnseignantMatiere.examen_id.isnot(None),
+            EnseignantMatiere.classe_id.isnot(None)
+        ).all()
+
+        return render_template(
+            'dashboard.html',
+            attributions=attributions
+        )
       
 # ---------- Admin : Enseignants ----------
 @app.route('/enseignants')
@@ -157,28 +174,74 @@ def ajouter_enseignant():
 @login_required
 @admin_required
 def supprimer_enseignant(id):
-    t = User.query.get_or_404(id)
-    if t.role == 'teacher':
-        db.session.delete(t)
-        db.session.commit()
-        flash('Supprimé.', 'success')
+    t = User.query.filter_by(id=id, role='teacher').first_or_404()
+    t.is_active = False
+    db.session.commit()
+    flash('Compte enseignant désactivé. Son historique est conservé.', 'success')
     return redirect(url_for('enseignants'))
 
 @app.route('/enseignants/<int:id>/matieres', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def attribuer_matieres(id):
-    teacher = User.query.get_or_404(id)
+    teacher = User.query.filter_by(id=id, role='teacher').first_or_404()
+
     if request.method == 'POST':
+        examen_id = request.form.get('examen_id', type=int)
+        classe_id = request.form.get('classe_id', type=int)
         matiere_id = request.form.get('matiere_id', type=int)
-        if matiere_id and not EnseignantMatiere.query.filter_by(enseignant_id=id, matiere_id=matiere_id).first():
-            db.session.add(EnseignantMatiere(enseignant_id=id, matiere_id=matiere_id))
-            db.session.commit()
-            flash('Matière attribuée.', 'success')
-        return redirect(url_for('attribuer_matieres', id=id))
-    attributions = EnseignantMatiere.query.filter_by(enseignant_id=id).all()
+
+        examen = Examen.query.get(examen_id) if examen_id else None
+        classe = Classe.query.get(classe_id) if classe_id else None
+        matiere = Matiere.query.get(matiere_id) if matiere_id else None
+
+        if not examen or not classe or not matiere:
+            flash('Veuillez sélectionner un examen, une classe et une matière valides.', 'warning')
+        elif classe.type_examen != examen.type_examen:
+            flash('Cette classe ne correspond pas au type de cet examen.', 'warning')
+        elif not MatiereExamen.query.filter_by(
+            examen_id=examen.id,
+            matiere_id=matiere.id
+        ).first():
+            flash('Cette matière n’est pas associée à cet examen.', 'warning')
+        else:
+            existe = EnseignantMatiere.query.filter_by(
+                enseignant_id=teacher.id,
+                examen_id=examen.id,
+                classe_id=classe.id,
+                matiere_id=matiere.id
+            ).first()
+
+            if existe:
+                flash('Cette attribution existe déjà.', 'warning')
+            else:
+                attribution = EnseignantMatiere(
+                    enseignant_id=teacher.id,
+                    examen_id=examen.id,
+                    classe_id=classe.id,
+                    matiere_id=matiere.id
+                )
+                db.session.add(attribution)
+                db.session.commit()
+                flash('Attribution enregistrée.', 'success')
+
+        return redirect(url_for('attribuer_matieres', id=teacher.id))
+
+    attributions = EnseignantMatiere.query.filter_by(
+        enseignant_id=teacher.id
+    ).all()
     matieres = Matiere.query.order_by(Matiere.nom).all()
-    return render_template('attribuer.html', teacher=teacher, attributions=attributions, matieres=matieres)
+    examens = Examen.query.order_by(Examen.annee.desc()).all()
+    classes = Classe.query.order_by(Classe.nom).all()
+
+    return render_template(
+        'attribuer.html',
+        teacher=teacher,
+        attributions=attributions,
+        matieres=matieres,
+        examens=examens,
+        classes=classes
+    )
 
 # ---------- Admin : Matières ----------
 @app.route('/matieres')
@@ -196,7 +259,7 @@ def ajouter_matiere():
         if Matiere.query.filter_by(nom=form.nom.data.strip()).first():
             flash('Matière déjà existante.', 'warning')
         else:
-            db.session.add(Matiere(nom=form.nom.data.strip(), coefficient=form.coefficient.data))
+            db.session.add(Matiere(nom=form.nom.data.strip()))
             db.session.commit()
             flash('Matière ajoutée.', 'success')
             return redirect(url_for('matieres'))
@@ -205,9 +268,26 @@ def ajouter_matiere():
 @login_required
 @admin_required
 def supprimer_matiere(id):
-    db.session.delete(Matiere.query.get_or_404(id))
-    db.session.commit()
-    flash('Supprimée.', 'success')
+    matiere = Matiere.query.get_or_404(id)
+
+    utilisee = (
+        MatiereExamen.query.filter_by(matiere_id=id).first()
+        or MatiereClasse.query.filter_by(matiere_id=id).first()
+        or EnseignantMatiere.query.filter_by(matiere_id=id).first()
+        or Note.query.filter_by(matiere_id=id).first()
+    )
+
+    if utilisee:
+        flash(
+            'Impossible de supprimer cette matière : elle est déjà utilisée '
+            'dans un examen, une classe, une attribution ou des notes.',
+            'danger'
+        )
+    else:
+        db.session.delete(matiere)
+        db.session.commit()
+        flash('Matière supprimée.', 'success')
+
     return redirect(url_for('matieres'))
 
 # ---------- Admin : Examens ----------
@@ -247,19 +327,48 @@ def detail_examen(id):
 @admin_required
 def matieres_examen(id):
     examen = Examen.query.get_or_404(id)
+
     if request.method == 'POST':
         matiere_id = request.form.get('matiere_id', type=int)
-        coef = request.form.get('coefficient', type=float) or 1.0
-        if matiere_id and not MatiereExamen.query.filter_by(examen_id=id, matiere_id=matiere_id).first():
-            db.session.add(MatiereExamen(examen_id=id, matiere_id=matiere_id, coefficient=coef))
+        coefficient_brut = request.form.get('coefficient', '').strip()
+
+        matiere = Matiere.query.get(matiere_id) if matiere_id else None
+
+        try:
+            coef = float(coefficient_brut)
+        except (TypeError, ValueError):
+            coef = None
+
+        if not matiere:
+            flash('Veuillez sélectionner une matière valide.', 'danger')
+        elif coef is None or not math.isfinite(coef) or coef < 0.5:
+            flash('Le coefficient doit être un nombre valide supérieur ou égal à 0,5.', 'danger')
+        elif MatiereExamen.query.filter_by(
+            examen_id=id, matiere_id=matiere.id
+        ).first():
+            flash('Cette matière est déjà associée à cet examen.', 'warning')
+        else:
+            db.session.add(MatiereExamen(
+                examen_id=id,
+                matiere_id=matiere.id,
+                coefficient=coef
+            ))
             db.session.commit()
             flash('Matière associée.', 'success')
+
         return redirect(url_for('matieres_examen', id=id))
+
     mes = MatiereExamen.query.filter_by(examen_id=id).all()
     matieres = Matiere.query.order_by(Matiere.nom).all()
-    return render_template('matieres_examen.html', examen=examen, mes=mes, matieres=matieres)
 
-@app.route('/examens/<int:examen_id>/candidats/ajouter', methods=['GET', 'POST'])
+    return render_template(
+        'matieres_examen.html',
+        examen=examen,
+        mes=mes,
+        matieres=matieres
+    )
+
+
 @app.route('/examens/<int:examen_id>/candidats/ajouter', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -276,7 +385,20 @@ def ajouter_candidat(examen_id):
     ]
 
     if form.validate_on_submit():
+        classe = Classe.query.filter_by(
+            id=form.classe_id.data,
+            type_examen=examen.type_examen
+        ).first()
+
+        if not classe:
+            flash("La classe sélectionnée ne correspond pas à cet examen.", "danger")
+            return redirect(url_for('ajouter_candidat', examen_id=examen_id))
+
         num = generate_numero(examen_id)
+
+        if num is None:
+            flash("Tous les numéros de table sont déjà utilisés pour cet examen.", "danger")
+            return redirect(url_for('detail_examen', id=examen_id))
 
         candidat = Candidat(
             nom=form.nom.data.upper(),
@@ -340,82 +462,200 @@ def statistiques(id):
 @login_required
 @teacher_required
 def saisie():
-    attributions = EnseignantMatiere.query.filter_by(enseignant_id=current_user.id).all()
-    matieres_ids = [a.matiere_id for a in attributions]
-    examens = Examen.query.filter_by(est_actif=True).order_by(Examen.annee.desc()).all()
+    attributions = EnseignantMatiere.query.filter(
+        EnseignantMatiere.enseignant_id == current_user.id,
+        EnseignantMatiere.examen_id.isnot(None),
+        EnseignantMatiere.classe_id.isnot(None)
+    ).all()
 
-    examen_id = request.args.get('examen_id', type=int) or request.form.get('examen_id', type=int)
-    matiere_id = request.args.get('matiere_id', type=int) or request.form.get('matiere_id', type=int)
-    examen = Examen.query.get(examen_id) if examen_id else None
-    matiere = Matiere.query.get(matiere_id) if matiere_id else None
+    examen_id = (
+        request.args.get('examen_id', type=int)
+        or request.form.get('examen_id', type=int)
+    )
+    classe_id = (
+        request.args.get('classe_id', type=int)
+        or request.form.get('classe_id', type=int)
+    )
+    matiere_id = (
+        request.args.get('matiere_id', type=int)
+        or request.form.get('matiere_id', type=int)
+    )
 
-    if matiere and matiere.id not in matieres_ids:
-        flash('Matière non autorisée.', 'danger')
+    examens_ids = {a.examen_id for a in attributions}
+    examens = Examen.query.filter(
+        Examen.id.in_(examens_ids),
+        Examen.est_actif.is_(True)
+    ).order_by(Examen.annee.desc()).all() if examens_ids else []
+
+    examen = Examen.query.filter_by(
+        id=examen_id, est_actif=True
+    ).first() if examen_id else None
+
+    if examen and examen.id not in examens_ids:
+        flash('Examen non autorisé.', 'danger')
         return redirect(url_for('saisie'))
 
-    matieres_dispo = []
-    if examen and matieres_ids:
-        mes_ids = [me.matiere_id for me in MatiereExamen.query.filter_by(examen_id=examen.id).all()]
-        matieres_dispo = Matiere.query.filter(Matiere.id.in_(matieres_ids), Matiere.id.in_(mes_ids)).all()
+    classes_ids = {
+        a.classe_id for a in attributions
+        if examen and a.examen_id == examen.id
+    }
+    classes = Classe.query.filter(
+        Classe.id.in_(classes_ids)
+    ).order_by(Classe.nom).all() if classes_ids else []
 
-    candidats, notes_existantes = [], {}
-    if examen and matiere:
-        candidats = Candidat.query.filter_by(examen_id=examen.id).order_by(Candidat.numero_table).all()
-        for c in candidats:
-            n = Note.query.filter_by(candidat_id=c.id, matiere_id=matiere.id).first()
-            if n:
-                notes_existantes[c.id] = n
+    classe = Classe.query.filter(
+        Classe.id == classe_id,
+        Classe.id.in_(classes_ids)
+    ).first() if classe_id and classes_ids else None
 
-    if request.method == 'POST' and examen and matiere:
+    if classe_id and not classe:
+        flash('Classe non autorisée pour cet examen.', 'danger')
+        return redirect(url_for('saisie', examen_id=examen.id) if examen else url_for('saisie'))
+
+    matieres_ids = {
+        a.matiere_id for a in attributions
+        if examen and classe
+        and a.examen_id == examen.id
+        and a.classe_id == classe.id
+    }
+
+    matieres_examen_ids = {
+        me.matiere_id for me in MatiereExamen.query.filter_by(
+            examen_id=examen.id
+        ).all()
+    } if examen else set()
+
+    matieres_ids &= matieres_examen_ids
+    matieres_dispo = Matiere.query.filter(
+        Matiere.id.in_(matieres_ids)
+    ).order_by(Matiere.nom).all() if matieres_ids else []
+
+    matiere = Matiere.query.filter(
+        Matiere.id == matiere_id,
+        Matiere.id.in_(matieres_ids)
+    ).first() if matiere_id and matieres_ids else None
+
+    if matiere_id and not matiere:
+        flash('Matière non autorisée pour cette classe et cet examen.', 'danger')
+        return redirect(url_for(
+            'saisie', examen_id=examen.id, classe_id=classe.id
+        ) if examen and classe else url_for('saisie'))
+
+    candidats = []
+    notes_existantes = {}
+
+    if examen and classe and matiere:
+        candidats = Candidat.query.filter_by(
+            examen_id=examen.id,
+            classe_id=classe.id
+        ).order_by(Candidat.numero_table).all()
+
+        for candidat in candidats:
+            note = Note.query.filter_by(
+                candidat_id=candidat.id,
+                matiere_id=matiere.id
+            ).first()
+            if note:
+                notes_existantes[candidat.id] = note
+
+    if request.method == 'POST':
+        autorisation = EnseignantMatiere.query.filter_by(
+            enseignant_id=current_user.id,
+            examen_id=examen.id if examen else None,
+            classe_id=classe.id if classe else None,
+            matiere_id=matiere.id if matiere else None
+        ).first() if examen and classe and matiere else None
+
+        if not autorisation:
+            flash('Vous ne disposez pas de cette attribution.', 'danger')
+            return redirect(url_for('saisie'))
+
         action = request.form.get('action')
+
         if action == 'save_one':
             numero = request.form.get('numero_table', '').strip()
             valeur = request.form.get('valeur', '').strip()
             est_abs = 'est_absence' in request.form
-            cand = Candidat.query.filter_by(examen_id=examen.id, numero_table=numero).first()
-            if not cand:
-                flash(f'N° {numero} introuvable.', 'danger')
+
+            candidat = Candidat.query.filter_by(
+                examen_id=examen.id,
+                classe_id=classe.id,
+                numero_table=numero
+            ).first()
+
+            if not candidat:
+                flash(f'N° {numero} introuvable dans cette classe.', 'danger')
             else:
-                note = Note.query.filter_by(candidat_id=cand.id, matiere_id=matiere.id).first()
+                note = Note.query.filter_by(
+                    candidat_id=candidat.id,
+                    matiere_id=matiere.id
+                ).first()
+
                 if note and note.validee:
-                    flash('Note déjà validée. Seul l\'admin peut modifier.', 'warning')
+                    flash("Note déjà validée. Seul l'administrateur peut la modifier.", 'warning')
                 else:
-                    if not note:
-                        note = Note(candidat_id=cand.id, matiere_id=matiere.id)
-                        db.session.add(note)
                     if est_abs:
-                        note.valeur = None
-                        note.est_absence = True
+                        nouvelle_valeur = None
                     else:
                         try:
-                            val = float(valeur) if valeur else None
-                            if val is not None and not (0 <= val <= 20):
-                                flash('Note entre 0 et 20.', 'danger')
-                                return redirect(url_for('saisie', examen_id=examen.id, matiere_id=matiere.id))
-                            note.valeur = val
-                            note.est_absence = False
+                            nouvelle_valeur = float(valeur) if valeur else None
                         except ValueError:
                             flash('Valeur invalide.', 'danger')
-                            return redirect(url_for('saisie', examen_id=examen.id, matiere_id=matiere.id))
+                            return redirect(url_for(
+                                'saisie', examen_id=examen.id,
+                                classe_id=classe.id, matiere_id=matiere.id
+                            ))
+
+                        if nouvelle_valeur is not None and not 0 <= nouvelle_valeur <= 20:
+                            flash('Note entre 0 et 20.', 'danger')
+                            return redirect(url_for(
+                                'saisie', examen_id=examen.id,
+                                classe_id=classe.id, matiere_id=matiere.id
+                            ))
+
+                    if not note:
+                        note = Note(
+                            candidat_id=candidat.id,
+                            matiere_id=matiere.id
+                        )
+                        db.session.add(note)
+
+                    note.valeur = nouvelle_valeur
+                    note.est_absence = est_abs
                     note.saisie_par_id = current_user.id
                     note.date_saisie = datetime.utcnow()
                     db.session.commit()
                     flash(f'Note enregistrée pour {numero}.', 'success')
-            return redirect(url_for('saisie', examen_id=examen.id, matiere_id=matiere.id))
+
         elif action == 'validate_all':
             count = 0
-            for c in candidats:
-                n = notes_existantes.get(c.id)
-                if n and not n.validee and (n.valeur is not None or n.est_absence):
-                    n.validee = True
+            for candidat in candidats:
+                note = notes_existantes.get(candidat.id)
+                if note and not note.validee and (
+                    note.valeur is not None or note.est_absence
+                ):
+                    note.validee = True
                     count += 1
+
             db.session.commit()
             flash(f'{count} note(s) validée(s).', 'success')
-            return redirect(url_for('saisie', examen_id=examen.id, matiere_id=matiere.id))
 
-    return render_template('saisie.html', examens=examens, examen=examen,
-                           matieres_dispo=matieres_dispo, matiere=matiere,
-                           candidats=candidats, notes_existantes=notes_existantes)
+        return redirect(url_for(
+            'saisie', examen_id=examen.id,
+            classe_id=classe.id, matiere_id=matiere.id
+        ))
+
+    return render_template(
+        'saisie.html',
+        examens=examens,
+        examen=examen,
+        classes=classes,
+        classe=classe,
+        matieres_dispo=matieres_dispo,
+        matiere=matiere,
+        candidats=candidats,
+        notes_existantes=notes_existantes
+    )
 
 # ---------- Initialisation ----------
 with app.app_context():
@@ -428,24 +668,6 @@ with app.app_context():
         if not Serie.query.filter_by(nom=s).first():
             db.session.add(Serie(nom=s))
     db.session.commit()
-@app.route('/setup-admin')
-def setup_admin():
-    """Route temporaire pour c7réer/réinitialiser l'admin"""
-    admin = User.query.filter_by(username='admin').first()
-    if admin:
-        admin.set_password('admin123')
-        db.session.commit()
-        return "Mot de passe admin réinitialisé à : admin123"
-    else:
-        admin = User(username='admin', role='admin', nom='ADMIN', prenom='Système')
-        admin.set_password('admin123')
-        db.session.add(admin)
-        # Créer les séries aussi
-        for s in ['All', 'Esp', 'C', 'D']:
-            if not Serie.query.filter_by(nom=s).first():
-                db.session.add(Serie(nom=s))
-        db.session.commit()
-        return "Admin créé : admin / admin123"
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
     app.run(host='0.0.0.0', port=port)

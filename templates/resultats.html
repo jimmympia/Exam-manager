@@ -19,13 +19,13 @@
     {% for c in candidats %}
     <tr class="{% if c.decision() == 'Admis' %}admis{% elif c.decision() == 'Non classé' %}nonclasse{% endif %}">
         <td>{{ loop.index }}</td>
-        <td>{{ c.nom }}</td><td>{{ c.prenom }}</td><td>{{ c.serie.nom }}</td><td>{{ c.numero_table }}</td>
+        <td>{{ c.nom }}</td><td>{{ c.prenom }}</td><td>{{ c.classe.serie_nom }}</td><td>{{ c.numero_table }}</td>
         {% set nd = {} %}
         {% for n in c.notes %}{% set _ = nd.update({n.matiere_id: n}) %}{% endfor %}
         {% for me in mes %}
         <td>{% set n = nd.get(me.matiere_id) %}{% if n %}{% if n.est_absence %}ABS{% else %}{{ n.valeur }}{% endif %}{% else %}-{% endif %}</td>
         {% endfor %}
-        <td><strong>{{ c.moyenne() or '-' }}</strong></td>
+        <td><strong>{{ c.moyenne() if c.moyenne() is not none else '-' }}</strong></td>
         <td>
             {% if c.decision() == 'Admis' %}<span class="badge badge-admis">Admis</span>
             {% elif c.decision() == 'Ajourné' %}<span class="badge badge-ajourne">Ajourné</span>

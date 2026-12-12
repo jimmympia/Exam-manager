@@ -29,9 +29,9 @@
                 <tr class="{% if c.decision() == 'Admis' %}admis{% elif c.decision() == 'Non classé' %}nonclasse{% endif %}">
                     <td>{{ c.nom }}</td>
                     <td>{{ c.prenom }}</td>
-                    <td>{{ c.serie.nom }}</td>
+                    <td>{{ c.classe.serie_nom }}</td>
                     <td><code>{{ c.numero_table }}</code></td>
-                    <td>{{ c.moyenne() or '-' }}</td>
+                    <td>{{ c.moyenne() if c.moyenne() is not none else '-' }}</td>
                     <td>
                         {% if c.decision() == 'Admis' %}<span class="badge badge-admis">Admis</span>
                         {% elif c.decision() == 'Ajourné' %}<span class="badge badge-ajourne">Ajourné</span>

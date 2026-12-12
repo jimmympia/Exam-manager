@@ -100,19 +100,58 @@ class Candidat(db.Model):
     notes = db.relationship('Note', backref='candidat', cascade='all, delete-orphan')
 
     def moyenne(self):
-        matieres_cl = MatiereClasse.query.filter_by(classe_id=self.classe_id).all()
-        if not matieres_cl:
+        matieres_examen = MatiereExamen.query.filter_by(
+            examen_id=self.examen_id
+        ).all()
+
+        coefficients_classe = {}
+        matieres_classe = MatiereClasse.query.filter_by(
+            classe_id=self.classe_id
+        ).all()
+
+        for mc in matieres_classe:
+            coefficients_classe.setdefault(mc.matiere_id, mc.coefficient)
+
+        if matieres_examen:
+            matieres = []
+            for me in matieres_examen:
+                coef_classe = coefficients_classe.get(me.matiere_id)
+                coefficient = (
+                    coef_classe if coef_classe is not None
+                    else me.coefficient
+                )
+                matieres.append((me.matiere_id, coefficient))
+        else:
+            matieres = [
+                (mc.matiere_id, mc.coefficient)
+                for mc in matieres_classe
+            ]
+
+        if not matieres:
             return None
+
         notes_dict = {n.matiere_id: n for n in self.notes}
-        total_points = total_coef = 0
-        for mc in matieres_cl:
-            note = notes_dict.get(mc.matiere_id)
-            if note is None or note.est_absence or note.valeur is None:
+        total_points = 0
+        total_coef = 0
+
+        for matiere_id, coefficient in matieres:
+            note = notes_dict.get(matiere_id)
+
+            if (
+                note is None
+                or note.est_absence
+                or note.valeur is None
+                or coefficient is None
+                or coefficient <= 0
+            ):
                 return None
-            total_points += note.valeur * mc.coefficient
-            total_coef += mc.coefficient
-        if total_coef == 0:
+
+            total_points += note.valeur * coefficient
+            total_coef += coefficient
+
+        if total_coef <= 0:
             return None
+
         return round(total_points / total_coef, 2)
 
     def decision(self):
