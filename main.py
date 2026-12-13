@@ -675,9 +675,29 @@ with app.app_context():
         admin = User(username='admin', role='admin', nom='ADMIN', prenom='Système')
         admin.set_password('admin123')
         db.session.add(admin)
-    for s in ['All', 'Esp', 'C', 'D']:
+    for s in ['All', 'Esp', 'A', 'C', 'D']:
         if not Serie.query.filter_by(nom=s).first():
             db.session.add(Serie(nom=s))
+
+    classes_initiales = [
+        ('3eALL', 'BEPC', 'All'),
+        ('3eESP', 'BEPC', 'Esp'),
+        ('1ereA', 'PROBATOIRE', 'A'),
+        ('1ereC', 'PROBATOIRE', 'C'),
+        ('1ereD', 'PROBATOIRE', 'D'),
+        ('TleA', 'BAC', 'A'),
+        ('TleC', 'BAC', 'C'),
+        ('TleD', 'BAC', 'D'),
+    ]
+
+    for nom, type_examen, serie_nom in classes_initiales:
+        if not Classe.query.filter_by(nom=nom).first():
+            db.session.add(Classe(
+                nom=nom,
+                type_examen=type_examen,
+                serie_nom=serie_nom
+            ))
+
     db.session.commit()
 if __name__ == '__main__':
     port = int(os.environ.get('PORT', 5000))
