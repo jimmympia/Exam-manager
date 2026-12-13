@@ -44,10 +44,11 @@
     </div>
 </div>
 
-<div class="card">
+<div class="card mb-4">
     <div class="card-header d-flex justify-content-between">
         <span>Examens récents</span>
-        <a href="{{ url_for('ajouter_examen') }}" class="btn btn-sm btn-primary">
+        <a href="{{ url_for('ajouter_examen') }}"
+           class="btn btn-sm btn-primary">
             + Nouvel examen
         </a>
     </div>
@@ -78,7 +79,9 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="4" class="text-muted">Aucun examen.</td>
+                        <td colspan="4" class="text-muted">
+                            Aucun examen.
+                        </td>
                     </tr>
                     {% endfor %}
                 </tbody>
@@ -87,12 +90,12 @@
     </div>
 </div>
 
-{% else %}
+{% endif %}
 
 <div class="card">
     <div class="card-header">Mes attributions</div>
-    <div class="card-body">
 
+    <div class="card-body">
         {% if attributions %}
         <div class="table-responsive">
             <table class="table table-hover">
@@ -106,7 +109,10 @@
                 <tbody>
                     {% for a in attributions %}
                     <tr>
-                        <td>{{ a.examen.type_examen }} {{ a.examen.annee }} - {{ a.examen.session }}</td>
+                        <td>
+                            {{ a.examen.type_examen }}
+                            {{ a.examen.annee }} - {{ a.examen.session }}
+                        </td>
                         <td>{{ a.classe.nom }}</td>
                         <td>{{ a.matiere.nom }}</td>
                     </tr>
@@ -115,7 +121,9 @@
             </table>
         </div>
         {% else %}
-        <p class="text-muted">Aucune attribution complète pour le moment.</p>
+        <p class="text-muted">
+            Aucune attribution complète pour le moment.
+        </p>
         {% endif %}
 
         <a href="{{ url_for('saisie') }}" class="btn btn-primary">
@@ -123,7 +131,5 @@
         </a>
     </div>
 </div>
-
-{% endif %}
 
 {% endblock %}

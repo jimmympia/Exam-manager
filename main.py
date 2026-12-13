@@ -74,8 +74,8 @@ def admin_required(f):
 def teacher_required(f):
     @wraps(f)
     def decorated(*args, **kwargs):
-        if not current_user.is_authenticated or current_user.role != 'teacher':
-            flash('Accès réservé aux enseignants.', 'danger')
+        if not current_user.is_authenticated or current_user.role not in ('admin', 'teacher'):
+            flash('Accès réservé aux utilisateurs autorisés.', 'danger')
             return redirect(url_for('login'))
         return f(*args, **kwargs)
     return decorated
@@ -125,32 +125,40 @@ def logout():
 @app.route('/dashboard')
 @login_required
 def dashboard():
+    attributions = EnseignantMatiere.query.filter(
+        EnseignantMatiere.enseignant_id == current_user.id,
+        EnseignantMatiere.examen_id.isnot(None),
+        EnseignantMatiere.classe_id.isnot(None)
+    ).all()
+
     if current_user.role == 'admin':
-        return render_template('dashboard.html',
+        return render_template(
+            'dashboard.html',
             nb_enseignants=User.query.filter_by(role='teacher').count(),
             nb_candidats=Candidat.query.count(),
             nb_examens=Examen.query.count(),
             nb_matieres=Matiere.query.count(),
-            examens=Examen.query.order_by(Examen.annee.desc()).limit(5).all())
-    else:
-        attributions = EnseignantMatiere.query.filter(
-            EnseignantMatiere.enseignant_id == current_user.id,
-            EnseignantMatiere.examen_id.isnot(None),
-            EnseignantMatiere.classe_id.isnot(None)
-        ).all()
-
-        return render_template(
-            'dashboard.html',
+            examens=Examen.query.order_by(Examen.annee.desc()).limit(5).all(),
             attributions=attributions
         )
-      
+
+    return render_template(
+        'dashboard.html',
+        attributions=attributions
+    )
+
 # ---------- Admin : Enseignants ----------
 @app.route('/enseignants')
 @login_required
 @admin_required
 def enseignants():
     teachers = User.query.filter_by(role='teacher').order_by(User.nom).all()
-    return render_template('enseignants.html', teachers=teachers)
+    admins = User.query.filter_by(role='admin').order_by(User.nom).all()
+    return render_template(
+        'enseignants.html',
+        teachers=teachers,
+        admins=admins
+    )
 
 @app.route('/enseignants/ajouter', methods=['GET', 'POST'])
 @login_required
@@ -184,7 +192,10 @@ def supprimer_enseignant(id):
 @login_required
 @admin_required
 def attribuer_matieres(id):
-    teacher = User.query.filter_by(id=id, role='teacher').first_or_404()
+    teacher = User.query.filter(
+        User.id == id,
+        User.role.in_(('teacher', 'admin'))
+    ).first_or_404()
 
     if request.method == 'POST':
         examen_id = request.form.get('examen_id', type=int)
